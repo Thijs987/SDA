@@ -1,10 +1,2 @@
-../../ProjectData/test.pdf
-../../ProjectData/GPUComputing.pdf
-../../ProjectData/GPUComputing.pdf
-../../ProjectData/GPUComputing.pdf
-../../ProjectData/GPUComputing.pdf
-../../ProjectData/GPUComputing.pdf
-../../ProjectData/GPUComputing.pdf
-../../ProjectData/GPUComputing.pdf
-../../ProjectData/GPUComputing.pdf
-../../ProjectData/GPUComputing.pdf
+../../ProjectData/GPUComputingEra.pdf
+../../ProjectData/GPUComputingOwens.pdf
