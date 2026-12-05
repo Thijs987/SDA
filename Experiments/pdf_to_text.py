@@ -28,6 +28,7 @@ def main():
     for i in l:
         l[c] = re.sub(r'^\.\.{2,}', '', i)
         c += 1
+    f.seek(0)
     f.truncate(0)
     f.writelines(l)
     f.close()
