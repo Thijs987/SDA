@@ -12,14 +12,14 @@ def main():
     paths = paths.split("\n")
     f.close()
 
-    with open("output.md", "w") as f:
+    with open("text_only.txt", "w") as f:
         # Read all the text in the pdfs
         for i in range(len(paths)):
             rendered = converter(paths[i])
             markdown_text = rendered.markdown
             f.write(markdown_text)
 
-    f = open("output.md", "r+")
+    f = open("text_only.txt", "r+")
     l = f.readlines()
 
     c = 0
