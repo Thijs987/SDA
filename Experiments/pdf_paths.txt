@@ -1,2 +1,8 @@
-../../ProjectData/GPUComputingEra.pdf
-../../ProjectData/GPUComputingOwens.pdf
+../ProjectData/Accelerated Peridynamic Computation on GPU for Quasi-static Fracture Simulations.pdf
+../ProjectData/A Performance Comparison of CUDA and OpenCL.pdf
+../ProjectData/ASurveyofGeneralPurposeComputationonGraphicsHardware.pdf
+../ProjectData/GPGPU PROCESSING IN CUDA ARCHITECTURE.pdf
+../ProjectData/GPU-Based Parallel Computing Methods for Medical.pdf
+../ProjectData/Lessons learned in a decade of.pdf
+../ProjectData/Low-Overhead Trace Collection and Profiling on GPUCompute Kernels.pdf
+../ProjectData/View of AI Face Recognition and Processing Technology Based on GPU Computing.pdf

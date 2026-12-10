@@ -2,6 +2,7 @@ from marker.converters.pdf import PdfConverter
 from marker.models import create_model_dict
 import re
 
+
 def main():
     # Initialize the converter
     converter = PdfConverter(artifact_dict=create_model_dict())
@@ -20,19 +21,20 @@ def main():
             f.write(markdown_text)
 
     f = open("text_only.txt", "r+")
-    l = f.readlines()
+    lines = f.readlines()
 
     c = 0
-    for i in l:
+    for i in lines:
         temp = re.sub(r'\$(?!\$)[\s\S]*?\$', '', i)
         temp = re.sub(r'^\.\.{2,}', '', temp)
         temp = re.sub(r'^#+\s*', '', temp)
-        if "|" == temp[0]:
+        if temp.startswith("|"):
             temp = ""
-        l[c] = temp
+        lines[c] = temp
         c += 1
+    f.seek(0)
     f.truncate(0)
-    f.writelines(l)
+    f.writelines(lines)
     f.close()
 
 
