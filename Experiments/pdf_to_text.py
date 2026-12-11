@@ -23,12 +23,31 @@ def main():
     f = open("text_only.txt", "r+")
     lines = f.readlines()
 
+    in_reference = True
     c = 0
     for i in lines:
+        if in_reference:
+            if "abstract" in i.lower():
+                in_reference = False
+            else:
+                lines[c] = ""
+                c += 1
+                continue
         temp = re.sub(r'\$(?!\$)[\s\S]*?\$', '', i)
         temp = re.sub(r'^\.\.{2,}', '', temp)
         temp = re.sub(r'^#+\s*', '', temp)
-        if temp.startswith("|"):
+        if temp.startswith("|") or \
+           temp.startswith("$$") or \
+           temp.startswith("Fig.") or \
+           temp.startswith("<span") or \
+           temp.startswith("\n") or \
+           re.match(r'^\(.\)$', temp) or \
+           re.match(r'^(\s*\d+:*)+\s*$', temp) or \
+           temp.startswith("--") or \
+           re.match(r'^.$', temp):
+            temp = ""
+        if "references" in temp.lower():
+            in_reference = True
             temp = ""
         lines[c] = temp
         c += 1
