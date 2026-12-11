@@ -20,7 +20,7 @@ RESULTS_FILE = ROOT / "results/sq2_length_similarity.json"
 GRAPH_FILE = ROOT / "graphs/sq2_length_similarity.png"
 
 N_VALUES = [1, 2, 3, 4, 5]
-TEXT_LENGTHS = [50, 100, 250, 500, 1000]
+TEXT_LENGTHS = [50, 100, 250, 500, 1000, 2000]
 N_FOLDS = 10
 N_TEXTS = 20
 EVALUATION_N = 2
@@ -239,7 +239,7 @@ def plot_results(summary):
         linestyle=":",
         marker="x",
         color="tab:green",
-        label="Real-text baseline (same length)"
+        label="Real-text baseline"
     )
 
     plt.xlabel("Generated text length (tokens)")
