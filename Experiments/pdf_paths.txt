@@ -6,3 +6,7 @@
 ../ProjectData/Lessons learned in a decade of.pdf
 ../ProjectData/Low-Overhead Trace Collection and Profiling on GPUCompute Kernels.pdf
 ../ProjectData/View of AI Face Recognition and Processing Technology Based on GPU Computing.pdf
+../ProjectData/GPUComputingOwens.pdf
+../ProjectData/GPUComputingEra.pdf
+../ProjectData/DataTransferMatters.pdf
+../ProjectData/eScholarship UC item 8051p6nd.pdf
