@@ -1,12 +1,16 @@
+../ProjectData/2202.05549v2.pdf
+../ProjectData/2876-Article Text-4974-1-10-20240401.pdf
 ../ProjectData/Accelerated Peridynamic Computation on GPU for Quasi-static Fracture Simulations.pdf
 ../ProjectData/A Performance Comparison of CUDA and OpenCL.pdf
 ../ProjectData/ASurveyofGeneralPurposeComputationonGraphicsHardware.pdf
-../ProjectData/GPGPU PROCESSING IN CUDA ARCHITECTURE.pdf
-../ProjectData/GPU-Based Parallel Computing Methods for Medical.pdf
-../ProjectData/Lessons learned in a decade of.pdf
-../ProjectData/Low-Overhead Trace Collection and Profiling on GPUCompute Kernels.pdf
-../ProjectData/View of AI Face Recognition and Processing Technology Based on GPU Computing.pdf
-../ProjectData/GPUComputingOwens.pdf
-../ProjectData/GPUComputingEra.pdf
 ../ProjectData/DataTransferMatters.pdf
 ../ProjectData/eScholarship UC item 8051p6nd.pdf
+../ProjectData/GPGPU PROCESSING IN CUDA ARCHITECTURE.pdf
+../ProjectData/GPU-Based Parallel Computing Methods for Medical.pdf
+../ProjectData/gpu_comp_microbio.pdf
+../ProjectData/GPUComputingEra.pdf
+../ProjectData/GPUComputingOwens.pdf
+../ProjectData/Lessons learned in a decade of.pdf
+../ProjectData/Low-Overhead Trace Collection and Profiling on GPUCompute Kernels.pdf
+../ProjectData/p77.pdf
+../ProjectData/View of AI Face Recognition and Processing Technology Based on GPU Computing.pdf
