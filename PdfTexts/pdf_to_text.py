@@ -19,6 +19,7 @@ def main():
             rendered = converter(paths[i])
             markdown_text = rendered.markdown
             f.write(markdown_text)
+            #print(i)
 
     f = open("text_only.txt", "r+")
     lines = f.readlines()
