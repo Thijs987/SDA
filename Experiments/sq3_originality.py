@@ -1,3 +1,5 @@
+# This file runs the experiment for the third subquestion.
+# It calculates the originality of the text model on different ngram sizes.
 import os
 import sys
 import json
@@ -10,6 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from model import NGramModel  # noqa: E402
 from preprocess import load_tokens  # noqa: E402
 
+# Experiment parameters
 DATA_FILE = "data/text_only.txt"
 N_VALUES = [1, 2, 3, 4, 5]
 N_FOLDS = 10
@@ -21,6 +24,8 @@ N_PERM = 10000
 SEED = 42
 
 
+
+# Make n_folds folds of tokens.
 def make_folds(tokens, n_folds):
     size = len(tokens) // n_folds
     folds = []
@@ -31,16 +36,20 @@ def make_folds(tokens, n_folds):
     return folds
 
 
+# Make a lisr of all ngrams in tokens.
 def all_ngrams(tokens, n):
     """Return all overlapping N-grams."""
     return [tuple(tokens[i:i+n]) for i in range(len(tokens) - n + 1)]
 
+
+# Calculate the orginality of the generated ngrams comparsd to the training ngrams.
 def originality(generated, training):
     """Fraction of n-grams in the text that are not in the training data."""
     original_keys = sum(1 for key in generated if key not in training)
     return original_keys / len(generated)
 
 
+# Bootstrap values using rng.
 def bootstrap_ci(values, rng):
     values = np.asarray(values)
     samples = rng.choice(values, size=(N_BOOT, len(values)), replace=True)
@@ -48,6 +57,7 @@ def bootstrap_ci(values, rng):
     return np.percentile(means, [2.5, 97.5])
 
 
+# Paired permutation test on a and b.
 def paired_permutation_test(a, b, rng):
     # one-sided: is b lower than a?
     # Under H0 the sign of each difference is random.
@@ -58,6 +68,7 @@ def paired_permutation_test(a, b, rng):
     return (np.sum(perm_means >= observed) + 1) / (N_PERM + 1)
 
 
+# Generate a text from the text model with length length.
 def generate_fixed_length(model, contexts, length, max_attempts=100):
     """Generate a text containing exactly the requested number of tokens."""
 
@@ -77,6 +88,7 @@ def generate_fixed_length(model, contexts, length, max_attempts=100):
     )
 
 
+# Calculates the originality of generated and human texts of all folds.
 def run_experiment(folds):
     results = {n: [] for n in N_VALUES}
     baseline = []
@@ -93,6 +105,7 @@ def run_experiment(folds):
     return results, baseline
 
 
+# Summarizes the results from the experiment.
 def summarize(results, baseline, rng):
     print(f"\n{'N':>3} {'Mean originality':>20} {'95% CI':>22}")
     print(f"Real-text baseline: {np.mean(baseline) * 100:.2f}%") 
@@ -107,6 +120,7 @@ def summarize(results, baseline, rng):
     return summary
 
 
+# Runs the tests on the results.
 def run_tests(results, rng):
     n_tests = len(N_VALUES) - 1
     alpha_corr = ALPHA / n_tests
@@ -124,6 +138,7 @@ def run_tests(results, rng):
     return tests, alpha_corr
 
 
+# Saves the results of the summary, baseline, tests, and alpha_corr to sq3_originality.json.
 def save_results(summary, baseline, tests, alpha_corr):
     os.makedirs("results", exist_ok=True)
     with open("results/sq3_originality.json", "w") as f:
@@ -140,6 +155,7 @@ def save_results(summary, baseline, tests, alpha_corr):
             f, indent=2)
 
 
+# Makes a plot of the summary and saves it to sq3_originality.png.
 def plot_results(summary, baseline):
     means = [summary[n]["mean"] * 100 for n in N_VALUES]
     err = [[(summary[n]["mean"] - summary[n]["ci"][0]) * 100 for n in N_VALUES],
