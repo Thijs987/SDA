@@ -14,16 +14,16 @@ def main():
     f.close()
 
     with open("text_only.txt", "w") as f:
-        # Read all the text in the pdfs
+        # Read all the text in the pdfs and store it
         for i in range(len(paths)):
             rendered = converter(paths[i])
             markdown_text = rendered.markdown
             f.write(markdown_text)
-            #print(i)
 
     f = open("text_only.txt", "r+")
     lines = f.readlines()
 
+    # Go through the texts and delete unwanted parts
     in_reference = True
     c = 0
     for i in lines:
