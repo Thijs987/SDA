@@ -1,3 +1,16 @@
+"""SQ1: Does a larger N-gram size improve statistical similarity?
+
+Text is generated with N-gram models of different sizes and compared with
+held-out real text using the cosine similarity of bigram frequencies.
+Two baselines put the scores in context:
+  - shuffled generated text (null model: same words, no word order)
+  - a second real text fragment (benchmark: how similar real text is)
+
+Run from the project root:
+    python Experiments/sq1_similarity.py
+Results are saved to results/ (JSON) and graphs/ (PNG).
+"""
+
 import sys
 import random
 import json
@@ -6,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import matplotlib.pyplot as plt
 
-# Import shared project files
+# model.py and preprocess.py are in the project root, one level up
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
@@ -20,13 +33,14 @@ RESULTS_FILE = ROOT / "results/sq1_similarity.json"
 GRAPH_FILE = ROOT / "graphs/sq1_similarity.png"
 
 N_VALUES = [1, 2, 3, 4, 5]
-N_FOLDS = 10
+N_FOLDS = 10      # every part of the corpus is used once as unseen test data
 N_TEXTS = 20
 TEXT_LENGTH = 1000
-EVALUATION_N = 2
-B = 10000
+EVALUATION_N = 2  # compare word pairs (bigrams) for every model size, so
+                  # all models are judged on the same scale
+B = 10000         # bootstrap repetitions
 N_SHUFFLES = 100
-SEED = 42
+SEED = 42         # fixed seed so results can be reproduced
 
 rng = np.random.default_rng(SEED)
 
@@ -60,16 +74,16 @@ def ngram_frequencies(tokens, n):
 def cosine_similarity(a, b):
     """Calculate cosine similarity between two frequency dictionaries."""
 
-    # Calculate the dot product
+    # Only N-grams in a can contribute, because missing ones in b count as 0
     dot_product = 0
 
     for k in a:
         dot_product += a[k] * b.get(k, 0)
 
-    # Calculate the Euclidean norms
     norm_a = np.sqrt(sum(v**2 for v in a.values()))
     norm_b = np.sqrt(sum(v**2 for v in b.values()))
 
+    # Fail loudly: a zero norm would silently give a meaningless score
     if norm_a == 0 or norm_b == 0:
         raise ValueError("Empty frequency distribution")
 
@@ -84,10 +98,8 @@ def make_folds(tokens, n_folds):
 
     for i in range(n_folds):
 
-        # Select the test set
+        # Contiguous blocks keep the word order of the test text intact
         test = tokens[i * size:(i + 1) * size]
-
-        # Use the remaining tokens for training
         train = tokens[:i * size] + tokens[(i + 1) * size:]
 
         folds.append((train, test))
@@ -100,10 +112,12 @@ def generate_fixed_length(model, contexts, length, max_attempts=100):
 
     for attempt in range(max_attempts):
 
-        # Select a random starting context
+        # Start from a context seen in training, so generation
+        # does not begin in a dead end
         seed = random.choice(contexts)
 
-        # The model includes the seed in its output
+        # Generation stops early at an unknown context, so we retry.
+        # Texts of different lengths would make scores incomparable.
         generated = model.generate(seed, length - len(seed))
 
         if len(generated) == length:
@@ -117,7 +131,7 @@ def generate_fixed_length(model, contexts, length, max_attempts=100):
 def bootstrap_ci(scores, B=10000):
     """Calculate a 95% bootstrap confidence interval across fixed folds."""
 
-    # Rows represent folds and columns represent generated texts
+    # Rows are folds, columns are generated texts
     scores = np.array(scores)
     n_folds, n_texts = scores.shape
 
@@ -125,7 +139,8 @@ def bootstrap_ci(scores, B=10000):
 
     for fold_scores in scores:
 
-        # Resample texts within each fixed fold
+        # Resample within each fold, so the fold structure is kept
+        # and folds are not mixed together
         samples = rng.choice(
             fold_scores,
             size=(B, n_texts),
@@ -135,7 +150,6 @@ def bootstrap_ci(scores, B=10000):
         fold_means = np.mean(samples, axis=1)
         bootstrap_means += fold_means
 
-    # Average the bootstrap means across all folds
     bootstrap_means /= n_folds
 
     lower = np.percentile(bootstrap_means, 2.5)
@@ -151,7 +165,8 @@ def shuffled_baseline(generated_tokens, reference_freqs):
 
     for i in range(N_SHUFFLES):
 
-        # Preserve token frequencies but randomize their order
+        # Same words, random order: shows how much similarity comes from
+        # word frequencies alone rather than from word order
         shuffled = rng.permutation(generated_tokens)
 
         shuffled_freqs = ngram_frequencies(shuffled, EVALUATION_N)
@@ -168,7 +183,8 @@ def real_text_baseline(test_tokens, reference_freqs, length):
     if len(test_tokens) < 2 * length:
         raise ValueError("Test set is too small")
 
-    # The first fragment is already used as the reference
+    # Use the fragment after the reference, otherwise the reference
+    # would be compared with itself and always score 1
     real_text = test_tokens[length:2 * length]
     real_freqs = ngram_frequencies(real_text, EVALUATION_N)
 
@@ -192,11 +208,11 @@ def run_experiment(tokens):
 
         print(f"\nFold {fold_id + 1}/{N_FOLDS}", flush=True)
 
-        # Select a held-out reference of the same length
+        # Same-length reference for every model size in this fold
         reference = test[:TEXT_LENGTH]
         reference_freqs = ngram_frequencies(reference, EVALUATION_N)
 
-        # Calculate the real-text baseline once per fold
+        # Independent of N, so it is computed once per fold
         real_score = real_text_baseline(
             test, reference_freqs, TEXT_LENGTH
         )
@@ -205,7 +221,6 @@ def run_experiment(tokens):
 
         for n in N_VALUES:
 
-            # Train the shared N-gram model
             model = NGramModel(n)
             model.train(train)
 
@@ -216,12 +231,10 @@ def run_experiment(tokens):
 
             for i in range(N_TEXTS):
 
-                # Generate a text of fixed length
                 generated = generate_fixed_length(
                     model, contexts, TEXT_LENGTH
                 )
 
-                # Calculate generated text similarity
                 generated_freqs = ngram_frequencies(
                     generated, EVALUATION_N
                 )
@@ -232,14 +245,13 @@ def run_experiment(tokens):
 
                 similarities.append(float(similarity))
 
-                # Calculate the shuffled-text null model
                 shuffled_score = shuffled_baseline(
                     generated, reference_freqs
                 )
 
                 shuffled_similarities.append(float(shuffled_score))
 
-            # Preserve the individual scores for each fold
+            # Keep scores per fold, as the bootstrap resamples within folds
             generated_results[n].append(similarities)
             shuffled_results[n].append(shuffled_similarities)
 
@@ -269,18 +281,19 @@ def summarize(generated_results, shuffled_results, real_results):
         generated_scores = np.array(generated_results[n])
         shuffled_scores = np.array(shuffled_results[n])
 
-        # Calculate means and sample standard deviation
         mean_generated = np.mean(generated_scores)
         mean_shuffled = np.mean(shuffled_scores)
+
+        # ddof=1: sample standard deviation, as we only have a sample
         sd_generated = np.std(generated_scores, ddof=1)
 
-        # Calculate bootstrap confidence intervals
         lower, upper = bootstrap_ci(generated_scores, B)
 
         shuffled_lower, shuffled_upper = bootstrap_ci(
             shuffled_scores, B
         )
 
+        # Gain from word order compared to the shuffled null model
         improvement = mean_generated - mean_shuffled
 
         summary[n] = {
@@ -326,7 +339,6 @@ def plot_results(summary):
     shuffled_lower = []
     shuffled_upper = []
 
-    # Extract means and confidence intervals
     for n in model_sizes:
 
         result = summary[n]
@@ -339,12 +351,11 @@ def plot_results(summary):
         shuffled_lower.append(result["shuffled_ci"][0])
         shuffled_upper.append(result["shuffled_ci"][1])
 
-    # The real-text baseline is independent of model size
+    # Same value for every N, so a horizontal line is enough
     real_mean = summary[model_sizes[0]]["mean_real"]
 
     plt.figure(figsize=(9, 6))
 
-    # Generated text similarity
     plt.plot(
         model_sizes,
         generated_means,
@@ -362,7 +373,6 @@ def plot_results(summary):
         label="95% bootstrap CI"
     )
 
-    # Shuffled-text null model
     plt.plot(
         model_sizes,
         shuffled_means,
@@ -380,7 +390,6 @@ def plot_results(summary):
         alpha=0.20
     )
 
-    # Real-text reference benchmark
     plt.axhline(
         real_mean,
         linestyle=":",
@@ -398,7 +407,6 @@ def plot_results(summary):
     plt.grid(alpha=0.2)
     plt.tight_layout()
 
-    # Save the figure as PNG
     GRAPH_FILE.parent.mkdir(exist_ok=True)
 
     plt.savefig(GRAPH_FILE, dpi=300)
@@ -409,13 +417,13 @@ def plot_results(summary):
 
 def main():
 
-    # Initialize random generators for reproducibility
+    # Reseed here so every run starts from the same random state
     global rng
 
     random.seed(SEED)
     rng = np.random.default_rng(SEED)
 
-    # Load tokens using the shared preprocessing function
+    # Shared preprocessing, so all experiments use identical tokens
     tokens = load_tokens(DATA_FILE)
 
     print("SQ1: Statistical similarity")
@@ -423,19 +431,17 @@ def main():
     print("Number of folds:", N_FOLDS)
     print("Texts per model per fold:", N_TEXTS)
 
-    # Run the experiment
     generated_results, shuffled_results, real_results = (
         run_experiment(tokens)
     )
 
-    # Summarize the results
     summary = summarize(
         generated_results,
         shuffled_results,
         real_results
     )
 
-    # Store parameters and results
+    # Save the parameters with the results so a run can be reproduced
     output = {
         "parameters": {
             "model_sizes": N_VALUES,
@@ -453,7 +459,6 @@ def main():
         "summary": summary
     }
 
-    # Save results as JSON
     RESULTS_FILE.parent.mkdir(exist_ok=True)
 
     with open(RESULTS_FILE, "w") as f:
@@ -461,7 +466,6 @@ def main():
 
     print("\nResults saved to:", RESULTS_FILE)
 
-    # Generate and save the figure
     plot_results(summary)
 
 
