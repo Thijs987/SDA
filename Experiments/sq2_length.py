@@ -7,7 +7,7 @@ One baseline puts the scores in context:
   - a second real text fragment (benchmark: how similar real text is)
  
 Run from the project root:
-    python Experiments/sq2_length_similarity.py
+    python Experiments/sq2_length.py
 Results are saved to results/ (JSON) and graphs/ (PNG).
 """
 
