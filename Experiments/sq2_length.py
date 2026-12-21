@@ -1,3 +1,16 @@
+"""SQ2: Does the length of the generated text affect statistical similarity?
+ 
+Text of different lengths is generated with N-gram models of different sizes
+and compared with held-out real text of the same length, using the cosine
+similarity of bigram frequencies.
+One baseline puts the scores in context:
+  - a second real text fragment (benchmark: how similar real text is)
+ 
+Run from the project root:
+    python Experiments/sq2_length_similarity.py
+Results are saved to results/ (JSON) and graphs/ (PNG).
+"""
+
 import sys
 import random
 import json
@@ -20,12 +33,15 @@ RESULTS_FILE = ROOT / "results/sq2_length_similarity.json"
 GRAPH_FILE = ROOT / "graphs/sq2_length_similarity.png"
 
 N_VALUES = [1, 2, 3, 4, 5]
+# Main variable of SQ2: number of tokens per generated text, from short to
+# long, to see how length affects similarity and whether it levels off
 TEXT_LENGTHS = [50, 100, 250, 500, 1000, 2500, 5000]
-N_FOLDS = 10
-N_TEXTS = 20
-EVALUATION_N = 2
-B = 10000
-SEED = 42
+N_FOLDS = 10         # every part of the corpus is used once as unseen test data
+N_TEXTS = 20         
+EVALUATION_N = 2     # compare word pairs (bigrams) for every model size, so
+                     # all models are judged on the same scale
+B = 10000            # bootstrap repetitions
+SEED = 42            # fixed seed so results can be reproduced
 
 rng = np.random.default_rng(SEED)
 
@@ -49,11 +65,13 @@ def cosine_similarity(a, b):
     """Calculate cosine similarity between two frequency dictionaries."""
     if not a or not b:
         return 0.0
-
+    
+    # Only N-grams in a can contribute, because missing ones in b count as 0
     dot_product = sum(a[k] * b.get(k, 0) for k in a)
     norm_a = np.sqrt(sum(v ** 2 for v in a.values()))
     norm_b = np.sqrt(sum(v ** 2 for v in b.values()))
 
+    # Avoid division by zero
     if norm_a == 0 or norm_b == 0:
         return 0.0
 
@@ -66,6 +84,7 @@ def make_folds(tokens, n_folds):
     folds = []
 
     for i in range(n_folds):
+        # Contiguous blocks keep the word order of the test text intact
         test = tokens[i * size:(i + 1) * size]
         train = tokens[:i * size] + tokens[(i + 1) * size:]
         folds.append((train, test))
@@ -80,10 +99,14 @@ def generate_fixed_length(model, contexts, length, max_attempts=100):
         valid_contexts = contexts
 
     for _ in range(max_attempts):
+        # Start from a context seen in training, so generation
+        # does not begin in a dead end
         seed = random.choice(valid_contexts)
         steps = max(0, length - len(seed))
         generated = model.generate(seed, steps)
 
+        # Generation stops early at an unknown context, so we retry.
+        # Longer output is cut off to get exactly the requested length.
         if len(generated) >= length:
             return generated[:length]
 
@@ -94,11 +117,14 @@ def generate_fixed_length(model, contexts, length, max_attempts=100):
 
 def bootstrap_ci(scores, b=10000):
     """Calculate a 95% bootstrap confidence interval across fixed folds."""
+    # Rows are folds, columns are generated texts
     scores = np.asarray(scores)
     n_folds, n_texts = scores.shape
     bootstrap_means = np.zeros(b)
 
     for fold_scores in scores:
+        # Resample within each fold, so the fold structure is kept
+        # and folds are not mixed together
         samples = rng.choice(fold_scores, size=(b, n_texts), replace=True)
         bootstrap_means += np.mean(samples, axis=1)
 
@@ -114,6 +140,8 @@ def real_text_baseline(test_tokens, reference_freqs, length):
             f"Test set ({len(test_tokens)} tokens) is too small for length={length}"
         )
 
+    # Use the fragment after the reference, otherwise the reference
+    # would be compared with itself and always score 1
     real_text = test_tokens[length:2 * length]
     real_freqs = ngram_frequencies(real_text, EVALUATION_N)
     return cosine_similarity(real_freqs, reference_freqs)
@@ -143,10 +171,12 @@ def run_experiment(tokens):
             real_results[length].append(float(real_score))
 
         for n in N_VALUES:
+            # Train once per fold and reuse the model for all lengths
             model = NGramModel(n)
             model.train(train)
             contexts = list(model.transitions.keys())
 
+            # Only the length varies here: same model and training data
             for length in TEXT_LENGTHS:
                 reference_freqs = length_references[length]
                 similarities = []
@@ -157,6 +187,7 @@ def run_experiment(tokens):
                     sim = cosine_similarity(gen_freqs, reference_freqs)
                     similarities.append(float(sim))
 
+                # Keep scores per fold, as the bootstrap resamples within folds
                 generated_results[n][length].append(similarities)
 
                 print(
@@ -171,6 +202,7 @@ def run_experiment(tokens):
 
 def summarize(generated_results, real_results):
     """Compute means, SDs, and 95% bootstrap CIs per (N, length)."""
+    # The baseline depends on length, so average over folds per length
     mean_real_by_length = {
         length: float(np.mean(real_results[length]))
         for length in TEXT_LENGTHS
@@ -190,6 +222,7 @@ def summarize(generated_results, real_results):
             gen_scores = np.array(generated_results[n][length])
 
             mean_gen = float(np.mean(gen_scores))
+            # ddof=1: sample standard deviation, as we only have a sample
             sd_gen = float(np.std(gen_scores, ddof=1))
             lo_gen, hi_gen = bootstrap_ci(gen_scores, B)
 
@@ -210,12 +243,15 @@ def summarize(generated_results, real_results):
 
 def plot_results(summary):
     """Plot cosine similarity across generated text lengths for each N."""
+    # Compare each line with the baseline: a rise that the real text also
+    # shows is an effect of length itself, not of better generated text
     real_means = [
         summary["mean_real_by_length"][length] for length in TEXT_LENGTHS
     ]
 
     plt.figure(figsize=(9, 6))
 
+    # One line and CI band per N
     for n in N_VALUES:
         means = [
             summary["by_n"][n][length]["mean_generated"]
@@ -258,10 +294,12 @@ def plot_results(summary):
 
 
 def main():
+    # Reseed here so every run starts from the same random state
     global rng
     random.seed(SEED)
     rng = np.random.default_rng(SEED)
 
+    # Shared preprocessing, so all experiments use identical tokens
     tokens = load_tokens(DATA_FILE)
     print("SQ2: Effect of text length on statistical similarity")
     print("Total tokens:", len(tokens))
@@ -270,6 +308,7 @@ def main():
     generated_results, real_results = run_experiment(tokens)
     summary = summarize(generated_results, real_results)
 
+    # Save the parameters with the results so a run can be reproduced
     output = {
         "parameters": {
             "n_values": N_VALUES,
